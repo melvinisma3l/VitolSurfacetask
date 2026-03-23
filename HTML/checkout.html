@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | SurfaceTask</title>
+    <meta name="description" content="Realiza tu pedido en SurfaceTask de manera rápida y segura.">
+    <meta name="theme-color" content="#1A1A2E">
+    <link rel="icon" type="image/jpeg" href="../ASSETS/Icon.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: { extend: {
+            colors: {
+                primary:'#00B4D8', primaryHover:'#0077A8',
+                dark:'#1A1A2E', lightCyan:'#E8F8FC',
+                textMain:'#5E6472', neutral:'#F4F4F6'
+            },
+            fontFamily: { space:['"Space Grotesk"','sans-serif'], inter:['"Inter"','sans-serif'] },
+            animation: {
+                'blob':'blob 10s infinite',
+                'text-shimmer':'text-shimmer 3s ease-out infinite alternate',
+                'float':'float 6s ease-in-out infinite',
+                'float-delayed':'float 6s ease-in-out 3s infinite'
+            },
+            keyframes: {
+                blob:{'0%':{transform:'translate(0,0) scale(1)'},'33%':{transform:'translate(30px,-50px) scale(1.1)'},'66%':{transform:'translate(-20px,20px) scale(0.9)'},'100%':{transform:'translate(0,0) scale(1)'}},
+                'text-shimmer':{'0%':{backgroundPosition:'0% 50%'},'100%':{backgroundPosition:'100% 50%'}},
+                float:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-15px)'}}
+            }
+        }}
+    }
+    </script>
+    <script src="../JS/ST.js"></script>
+    <link rel="stylesheet" href="../CSS/styles.css">
+    
+    <style>
+    /* ── Auth + Onboarding modal styles ── */
+    #st-ob-modal, #st-auth-modal {
+        display: none;
+        position: fixed; inset: 0; z-index: 9999;
+        align-items: center; justify-content: center;
+        padding: 1rem;
+        background: rgba(26,26,46,.85);
+        backdrop-filter: blur(18px);
+        transition: opacity .26s;
+    }
+    .st-modal-card {
+        background: #fff; border-radius: 2rem; width: 100%; overflow: hidden;
+        box-shadow: 0 30px 80px rgba(0,0,0,.22);
+    }
+    /* Onboarding */
+    .st-ob-slide { display: none; }
+    .st-ob-slide.active { display: block; animation: stIn .32s ease; }
+    @keyframes stIn { from { opacity:0; transform:translateX(24px) } to { opacity:1; transform:none } }
+    .st-opt {
+        display: block; width: 100%; text-align: left;
+        padding: .75rem 1.1rem; margin-bottom: .5rem;
+        border: 2px solid #e5e7eb; border-radius: 1rem;
+        background: #fff; font-family: 'Inter',sans-serif;
+        font-size: .95rem; color: #1A1A2E; cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+    .st-opt:hover { border-color: #00B4D8; background: #E8F8FC; }
+    .st-opt.sel  { border-color: #00B4D8; background: #E8F8FC; font-weight: 600; }
+    .st-next {
+        width: 100%; padding: .85rem; margin-top: .6rem;
+        border: none; border-radius: .875rem;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: 1rem;
+        cursor: pointer; transition: background .18s, opacity .18s;
+    }
+    .st-next:disabled  { background: #d1d5db; color: #9ca3af; cursor: not-allowed; }
+    .st-next:not(:disabled) { background: #00B4D8; color: #fff; }
+    /* Auth tabs */
+    .atab {
+        flex: 1; padding: .85rem;
+        font-family: 'Space Grotesk',sans-serif; font-weight: 700; font-size: .875rem;
+        border: none; border-bottom: 2px solid transparent;
+        background: transparent; cursor: pointer;
+        transition: color .15s, border-color .15s;
+        color: #5E6472;
+    }
+    .atab.on { color: #1A1A2E; border-bottom-color: #00B4D8; }
+    .apanel { display: none; }
+    .apanel.on { display: block; }
+    /* Auth inputs */
+    .ainp {
+        width: 100%; border: 1.5px solid #e5e7eb; padding: .8rem 1rem;
+        border-radius: .875rem; outline: none; box-sizing: border-box;
+        background: #f9fafb; font-family: 'Inter',sans-serif;
+        font-size: .9rem; color: #1A1A2E;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .ainp:focus { border-color: #00B4D8; box-shadow: 0 0 0 3px rgba(0,180,216,.12); background: #fff; }
+    .asub {
+        width: 100%; padding: .85rem; border: none; border-radius: .875rem;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .95rem;
+        color: #fff; background: #1A1A2E; cursor: pointer;
+        transition: background .18s, transform .15s;
+    }
+    .asub:hover   { background: #00B4D8; transform: translateY(-1px); }
+    .asub:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+    /* Nav buttons */
+    .st-nav-user {
+        display: flex; align-items: center; gap: .45rem;
+        text-decoration: none; padding: .3rem .75rem;
+        border: 1px solid rgba(255,255,255,.2); border-radius: 50px;
+        font-family: 'Inter',sans-serif; font-size: .85rem; color: rgba(255,255,255,.85);
+        transition: background .15s;
+    }
+    .st-nav-user:hover { background: rgba(255,255,255,.1); }
+    .st-nav-avatar {
+        width: 26px; height: 26px; border-radius: 50%;
+        background: #00B4D8; color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .7rem;
+    }
+    .st-nav-btn-order {
+        padding: .45rem 1.1rem; border-radius: 50px; border: none;
+        background: #00B4D8; color: #fff;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .85rem;
+        cursor: pointer; transition: background .15s;
+    }
+    .st-nav-btn-order:hover { background: #0077A8; }
+    .st-nav-btn-out {
+        padding: .4rem .75rem; border-radius: 50px;
+        border: 1px solid rgba(255,255,255,.15); background: transparent;
+        color: rgba(255,255,255,.5); font-family: 'Inter',sans-serif;
+        font-size: .8rem; cursor: pointer; transition: color .15s;
+    }
+    .st-nav-btn-out:hover { color: #fff; }
+    .st-nav-btn-login {
+        padding: .45rem 1rem; border-radius: .75rem;
+        border: 1px solid rgba(255,255,255,.2); background: transparent;
+        color: rgba(255,255,255,.8); font-family: 'Inter',sans-serif;
+        font-weight: 600; font-size: .875rem; cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .st-nav-btn-login:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .st-nav-btn-register {
+        padding: .45rem 1.2rem; border-radius: 50px; border: none;
+        background: #00B4D8; color: #fff;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .875rem;
+        cursor: pointer; box-shadow: 0 4px 12px rgba(0,180,216,.3);
+        transition: background .15s, transform .15s;
+    }
+    .st-nav-btn-register:hover { background: #0077A8; transform: translateY(-1px); }
+    @keyframes st-spin { to { transform: rotate(360deg); } }
+    [x-cloak] { display: none !important; }
+    </style>
+    
+    <style>
+    /* Checkout progress */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; animation: stIn .3s ease; }
+    /* Card flip */
+    .card-scene { width: 100%; max-width: 340px; height: 200px; perspective: 800px; margin: 0 auto; }
+    .card-body { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4,0,.2,1); border-radius: 1.25rem; }
+    .card-body.flipped { transform: rotateY(180deg); }
+    .card-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 1.25rem; padding: 1.5rem; }
+    .card-front { background: linear-gradient(135deg,#1A1A2E 0%,#16213e 50%,#0f3460 100%); }
+    .card-back  { background: linear-gradient(135deg,#0f3460 0%,#16213e 100%); transform: rotateY(180deg); }
+    /* Confetti */
+    @keyframes cffall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+    .cf { position: fixed; top: -20px; border-radius: 3px; animation: cffall linear forwards; pointer-events: none; z-index: 9000; }
+    /* Tracker */
+    .tracker-stage { transition: all .4s ease; }
+    </style>
+</head><body class="font-inter text-textMain bg-neutral antialiased selection:bg-primary selection:text-white">
+
+<!-- ═══ ONBOARDING MODAL ═══ -->
+<div id="st-ob-modal" aria-modal="true" role="dialog" aria-label="Bienvenida">
+    <div class="st-modal-card" style="max-width:460px;padding:2.5rem">
+        <div style="text-align:center;margin-bottom:1.5rem">
+            <img src="../ASSETS/Icon.jpg" alt="" style="width:44px;height:44px;border-radius:.75rem;object-fit:cover;display:inline-block;margin-bottom:.5rem" onerror="this.style.display='none'">
+            <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.4rem;color:#1A1A2E;margin:0 0 .6rem">Bienvenido a SurfaceTask</h2>
+            <div style="display:flex;gap:.4rem;justify-content:center">
+                <span id="ob-d0" style="width:8px;height:8px;border-radius:50%;background:#00B4D8;display:inline-block;transition:background .2s"></span>
+                <span id="ob-d1" style="width:8px;height:8px;border-radius:50%;background:#e5e7eb;display:inline-block;transition:background .2s"></span>
+            </div>
+        </div>
+        <div id="ob-s0" class="st-ob-slide active">
+            <p style="font-family:'Inter',sans-serif;font-weight:600;font-size:1rem;color:#1A1A2E;margin-bottom:.9rem">¿Quién eres tú?</p>
+            <button class="st-opt" onclick="OB_Pick(0,this)">🎓 Estudiante</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">💼 Emprendedor</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">👔 Profesional</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">🎬 Creador de Contenido</button>
+            <button id="ob-n0" class="st-next" disabled onclick="OB_Next(0)">Siguiente →</button>
+        </div>
+        <div id="ob-s1" class="st-ob-slide">
+            <p style="font-family:'Inter',sans-serif;font-weight:600;font-size:1rem;color:#1A1A2E;margin-bottom:.9rem">¿Cómo nos encontraste?</p>
+            <button class="st-opt" onclick="OB_Pick(1,this)">📸 Instagram</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🎵 TikTok</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🔍 Google</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🤝 Un amigo</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">✨ Otro</button>
+            <button id="ob-n1" class="st-next" disabled onclick="OB_Next(1)">Comenzar →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ AUTH MODAL ═══ -->
+<div id="st-auth-modal" aria-modal="true" role="dialog" aria-label="Acceso" onclick="if(event.target===this)ST_CloseAuth()">
+    <div class="st-modal-card" style="max-width:420px">
+        <div style="display:flex;border-bottom:1px solid #f3f4f6">
+            <button id="at-login" class="atab on" onclick="ST_Tab('login')">Iniciar sesión</button>
+            <button id="at-register" class="atab" onclick="ST_Tab('register')">Crear cuenta</button>
+        </div>
+        <div style="padding:2rem">
+            <div style="text-align:center;margin-bottom:1.4rem;display:flex;align-items:center;justify-content:center;gap:.5rem">
+                <img src="../ASSETS/Icon.jpg" alt="" style="width:30px;height:30px;border-radius:.5rem;object-fit:cover" onerror="this.style.display='none'">
+                <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.15rem;color:#1A1A2E">Surface<span style="color:#00B4D8">Task</span></span>
+            </div>
+            <div id="a-err" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:.75rem;padding:.7rem 1rem;color:#dc2626;font-family:'Inter',sans-serif;font-size:.85rem;margin-bottom:.9rem"></div>
+            <div id="a-ok"  style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.75rem;padding:.7rem 1rem;color:#16a34a;font-family:'Inter',sans-serif;font-size:.85rem;margin-bottom:.9rem"></div>
+
+            <!-- LOGIN -->
+            <div id="ap-login" class="apanel on">
+                <div style="margin-bottom:.9rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Correo electrónico</label>
+                    <input id="li-em" type="email" placeholder="tu@correo.com" class="ainp">
+                </div>
+                <div style="margin-bottom:1.1rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Contraseña</label>
+                    <input id="li-pw" type="password" placeholder="••••••••" class="ainp" onkeydown="if(event.key==='Enter')ST_Login()">
+                </div>
+                <button id="li-btn" class="asub" onclick="ST_Login()">Entrar →</button>
+                <p style="text-align:center;font-family:'Inter',sans-serif;font-size:.8rem;color:#5E6472;margin-top:.8rem">
+                    ¿No tienes cuenta?
+                    <button onclick="ST_Tab('register')" style="color:#00B4D8;font-weight:600;background:none;border:none;cursor:pointer">Créala gratis</button>
+                </p>
+            </div>
+
+            <!-- REGISTER -->
+            <div id="ap-register" class="apanel">
+                <div style="margin-bottom:.8rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Nombre completo</label>
+                    <input id="rg-nm" type="text" placeholder="Ej. María García" class="ainp">
+                </div>
+                <div style="margin-bottom:.8rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Correo electrónico</label>
+                    <input id="rg-em" type="email" placeholder="tu@correo.com" class="ainp">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1.1rem">
+                    <div>
+                        <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Contraseña</label>
+                        <input id="rg-pw" type="password" placeholder="Mín. 6" class="ainp">
+                    </div>
+                    <div>
+                        <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Confirmar</label>
+                        <input id="rg-c" type="password" placeholder="Repite" class="ainp" onkeydown="if(event.key==='Enter')ST_Register()">
+                    </div>
+                </div>
+                <button id="rg-btn" class="asub" onclick="ST_Register()">Crear cuenta →</button>
+                <p style="text-align:center;font-family:'Inter',sans-serif;font-size:.8rem;color:#5E6472;margin-top:.8rem">
+                    ¿Ya tienes cuenta?
+                    <button onclick="ST_Tab('login')" style="color:#00B4D8;font-weight:600;background:none;border:none;cursor:pointer">Inicia sesión</button>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ═══ NAV ═══ -->
+<nav x-data="{open:false,scrolled:false}" @scroll.window="scrolled=(window.pageYOffset>20)"
+     :class="scrolled?'bg-dark/90 backdrop-blur-xl border-white/10 shadow-lg py-1':'bg-transparent border-transparent py-4'"
+     class="fixed w-full z-50 text-white transition-all duration-300 border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+            <!-- Logo -->
+            <a href="index.html" class="flex items-center gap-2 font-space font-bold text-2xl tracking-tight group">
+                <img src="../ASSETS/Icon.jpg" alt="SurfaceTask" class="w-8 h-8 rounded-lg object-cover group-hover:scale-110 transition-all duration-300 shadow-[0_0_10px_rgba(0,180,216,.2)]">
+                <span>Surface<span class="text-primary">Task</span></span>
+            </a>
+            <!-- Desktop links -->
+            <div class="hidden md:flex items-center space-x-6 font-inter font-medium text-gray-300 text-sm">
+                <a href="index.html" class="hover:text-white transition">Inicio</a><a href="servicios.html" class="hover:text-white transition">Servicios</a><a href="precios.html" class="hover:text-white transition">Precios</a><a href="nosotros.html" class="hover:text-white transition">Nosotros</a><a href="contacto.html" class="hover:text-white transition">Contacto</a>
+            </div>
+            <!-- Auth buttons (populated by ST.js) -->
+            <div id="nav-auth-btns" class="hidden md:flex items-center gap-2"></div>
+            <!-- Hamburger -->
+            <button @click="open=!open" class="md:hidden text-white p-2 rounded-lg hover:bg-white/10 transition focus:outline-none focus:ring-2 focus:ring-primary" aria-label="Menú">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+    </div>
+    <!-- Mobile menu -->
+    <div x-show="open" x-transition x-cloak class="md:hidden bg-dark px-4 pb-5 border-t border-white/10 text-gray-300 font-inter">
+        <a href="index.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Inicio</a><a href="servicios.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Servicios</a><a href="precios.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Precios</a><a href="nosotros.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Nosotros</a><a href="contacto.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Contacto</a>
+        <div class="flex gap-2 pt-3 mt-2 border-t border-white/10">
+            <button onclick="ST_OpenAuth('login')" class="flex-1 py-2.5 rounded-xl border border-white/20 text-white text-sm font-semibold bg-transparent cursor-pointer">Entrar</button>
+            <button onclick="ST_OpenAuth('register')" class="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold cursor-pointer" style="background:#00B4D8;border:none">Registrarse</button>
+        </div>
+    </div>
+</nav>
+<!-- Confetti container -->
+<div id="cf-wrap" class="pointer-events-none fixed inset-0 z-[8999] overflow-hidden"></div>
+
+<main class="min-h-screen py-28">
+<div class="max-w-5xl mx-auto px-4">
+
+<!-- ── PROGRESS BAR ── -->
+<div class="mb-10">
+    <div class="flex items-center justify-between mb-3" id="progress-steps">
+        <div class="flex items-center gap-2 text-xs font-inter font-semibold uppercase tracking-widest" id="pb0">
+            <span class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">1</span>
+            <span class="hidden sm:inline">Servicio</span>
+        </div>
+        <div class="flex-1 h-0.5 bg-gray-200 mx-3" id="line1"><div class="h-full bg-primary transition-all duration-500" id="line1-fill" style="width:0%"></div></div>
+        <div class="flex items-center gap-2 text-xs font-inter font-semibold uppercase tracking-widest text-gray-400" id="pb1">
+            <span class="w-7 h-7 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-bold">2</span>
+            <span class="hidden sm:inline">Detalles</span>
+        </div>
+        <div class="flex-1 h-0.5 bg-gray-200 mx-3"><div class="h-full bg-primary transition-all duration-500" id="line2-fill" style="width:0%"></div></div>
+        <div class="flex items-center gap-2 text-xs font-inter font-semibold uppercase tracking-widest text-gray-400" id="pb2">
+            <span class="w-7 h-7 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-bold">3</span>
+            <span class="hidden sm:inline">Pago</span>
+        </div>
+        <div class="flex-1 h-0.5 bg-gray-200 mx-3"><div class="h-full bg-primary transition-all duration-500" id="line3-fill" style="width:0%"></div></div>
+        <div class="flex items-center gap-2 text-xs font-inter font-semibold uppercase tracking-widest text-gray-400" id="pb3">
+            <span class="w-7 h-7 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-bold">4</span>
+            <span class="hidden sm:inline">Confirmación</span>
+        </div>
+    </div>
+</div>
+
+<!-- ── GRID LAYOUT ── -->
+<div class="grid lg:grid-cols-3 gap-8 items-start">
+<!-- Main content -->
+<div class="lg:col-span-2">
+
+<!-- ══ STEP 1: SERVICIO ══ -->
+<div class="step-panel active bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100" id="step1">
+    <h2 class="font-space font-bold text-2xl text-dark mb-7 tracking-tight">¿Qué servicio necesitas?</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="svc-grid">
+        <!-- Populated by JS -->
+    </div>
+    <div class="mt-8 pt-6 border-t border-gray-100">
+        <h3 class="font-space font-bold text-lg text-dark mb-4">Nivel de complejidad</h3>
+        <div class="grid grid-cols-2 gap-4">
+            <button onclick="CK.setComplexity('basic')" id="cx-basic"
+                class="p-5 rounded-2xl border-2 border-primary bg-lightCyan text-left transition group">
+                <div class="font-space font-bold text-dark text-base mb-1">Básico</div>
+                <div class="font-inter text-textMain text-sm opacity-75">Trabajo estándar, entrega normal.</div>
+            </button>
+            <button onclick="CK.setComplexity('complex')" id="cx-complex"
+                class="p-5 rounded-2xl border-2 border-gray-200 bg-white text-left transition group hover:border-primary/30">
+                <div class="font-space font-bold text-dark text-base mb-1">Complejo</div>
+                <div class="font-inter text-textMain text-sm opacity-75">Mayor detalle, más elaborado.</div>
+            </button>
+        </div>
+    </div>
+    <button onclick="CK.goStep(2)" id="btn-step1" disabled
+        class="mt-7 w-full bg-primary hover:bg-primaryHover text-white py-4 rounded-2xl font-inter font-semibold text-base transition disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5">
+        Continuar →
+    </button>
+</div>
+
+<!-- ══ STEP 2: DETALLES ══ -->
+<div class="step-panel bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100" id="step2">
+    <h2 class="font-space font-bold text-2xl text-dark mb-7 tracking-tight">Cuéntanos sobre tu proyecto</h2>
+    <div class="space-y-5">
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Nombre completo <span class="text-primary">*</span></label>
+            <input id="d-name" type="text" placeholder="Tu nombre" class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter">
+        </div>
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Correo electrónico <span class="text-primary">*</span></label>
+            <input id="d-email" type="email" placeholder="tu@correo.com" class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter">
+        </div>
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Teléfono / WhatsApp <span class="text-primary">*</span></label>
+            <input id="d-phone" type="tel" placeholder="+1 809 000 0000" class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter">
+        </div>
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Descripción del proyecto <span class="text-primary">*</span></label>
+            <textarea id="d-desc" rows="4" placeholder="Ej. Necesito 15 diapositivas para una presentación de tesis sobre marketing digital..." class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter resize-none"></textarea>
+        </div>
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Fecha límite (opcional)</label>
+            <input id="d-date" type="date" class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter">
+        </div>
+    </div>
+    <div class="flex gap-3 mt-7">
+        <button onclick="CK.goStep(1)" class="flex-1 bg-neutral hover:bg-gray-200 text-dark py-4 rounded-2xl font-inter font-semibold text-base transition">← Atrás</button>
+        <button onclick="CK.validateDetails()" class="flex-1 bg-primary hover:bg-primaryHover text-white py-4 rounded-2xl font-inter font-semibold text-base transition hover:-translate-y-0.5">Continuar →</button>
+    </div>
+</div>
+
+<!-- ══ STEP 3: PAGO ══ -->
+<div class="step-panel bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100" id="step3">
+    <h2 class="font-space font-bold text-2xl text-dark mb-7 tracking-tight">Información de pago</h2>
+
+    <!-- Card flip -->
+    <div class="card-scene mb-8" id="card-scene">
+        <div class="card-body" id="card-body">
+            <div class="card-face card-front text-white">
+                <div class="flex justify-between items-start mb-8">
+                    <div class="font-space font-bold tracking-widest text-sm opacity-70">SURFACE<span class="text-primary">TASK</span></div>
+                    <div class="w-10 h-7 bg-white/20 rounded-md"></div>
+                </div>
+                <div class="font-mono text-lg tracking-[.22em] mb-5" id="card-num-display">•••• •••• •••• ••••</div>
+                <div class="flex justify-between">
+                    <div>
+                        <div class="text-xs opacity-50 uppercase tracking-widest mb-0.5">Nombre</div>
+                        <div class="font-inter font-semibold text-sm" id="card-name-display">NOMBRE APELLIDO</div>
+                    </div>
+                    <div>
+                        <div class="text-xs opacity-50 uppercase tracking-widest mb-0.5">Expira</div>
+                        <div class="font-inter font-semibold text-sm" id="card-exp-display">MM/AA</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-face card-back text-white">
+                <div class="bg-white/20 h-10 rounded mb-5 -mx-4 mt-2"></div>
+                <div class="flex justify-end items-center gap-3">
+                    <div class="text-xs opacity-50">CVV</div>
+                    <div class="bg-white/90 text-dark rounded px-3 py-1 font-mono font-bold" id="card-cvv-display">•••</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campos pago -->
+    <div class="space-y-4">
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Número de tarjeta</label>
+            <input id="p-num" type="text" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456"
+                class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-mono text-base"
+                oninput="CK.fmtCard(this)" onchange="document.getElementById('card-num-display').textContent=this.value||'•••• •••• •••• ••••'">
+        </div>
+        <div>
+            <label class="block font-inter font-medium text-sm text-dark mb-2">Nombre en la tarjeta</label>
+            <input id="p-name" type="text" placeholder="NOMBRE APELLIDO"
+                class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter uppercase"
+                oninput="document.getElementById('card-name-display').textContent=this.value.toUpperCase()||'NOMBRE APELLIDO'">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-inter font-medium text-sm text-dark mb-2">Expira</label>
+                <input id="p-exp" type="text" inputmode="numeric" maxlength="5" placeholder="MM/AA"
+                    class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-mono"
+                    oninput="CK.fmtExp(this)" onchange="document.getElementById('card-exp-display').textContent=this.value||'MM/AA'">
+            </div>
+            <div>
+                <label class="block font-inter font-medium text-sm text-dark mb-2">CVV</label>
+                <input id="p-cvv" type="password" inputmode="numeric" maxlength="4" placeholder="•••"
+                    class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-mono"
+                    onfocus="document.getElementById('card-body').classList.add('flipped')"
+                    onblur="document.getElementById('card-body').classList.remove('flipped')"
+                    oninput="document.getElementById('card-cvv-display').textContent='•'.repeat(this.value.length)||'•••'">
+            </div>
+        </div>
+    </div>
+
+    <div id="pay-err" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 font-inter text-sm"></div>
+
+    <p class="text-xs text-textMain opacity-60 mt-4 font-inter text-center">💡 Demo: usa <strong>4242 4242 4242 4242</strong> para aprobar</p>
+
+    <div class="flex gap-3 mt-6">
+        <button onclick="CK.goStep(2)" class="flex-1 bg-neutral hover:bg-gray-200 text-dark py-4 rounded-2xl font-inter font-semibold text-base transition">← Atrás</button>
+        <button onclick="CK.processPay()" id="pay-btn" class="flex-1 bg-primary hover:bg-primaryHover text-white py-4 rounded-2xl font-inter font-semibold text-base transition hover:-translate-y-0.5">Pagar →</button>
+    </div>
+</div>
+
+<!-- ══ STEP 4: CONFIRMACIÓN ══ -->
+<div class="step-panel bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100" id="step4">
+    <!-- Confetti trigger here -->
+    <div class="text-center mb-8">
+        <div class="w-20 h-20 bg-green-50 rounded-[2rem] flex items-center justify-center text-4xl mx-auto mb-4 shadow-[0_0_30px_rgba(34,197,94,.2)]">✅</div>
+        <h2 class="font-space font-bold text-3xl text-dark mb-2 tracking-tight">¡Pedido confirmado!</h2>
+        <p class="font-inter text-textMain opacity-75">Te contactaremos por correo y WhatsApp en breve.</p>
+        <div class="mt-3 inline-flex items-center gap-2 bg-lightCyan text-primary px-4 py-2 rounded-full font-inter font-bold text-sm">
+            <span id="confirm-svc-icon">📋</span>
+            <span id="confirm-svc-name">Tu servicio</span>
+            <span class="text-dark/40 mx-1">·</span>
+            <span id="confirm-total" class="text-dark"></span>
+        </div>
+    </div>
+
+    <!-- Tracker -->
+    <div class="bg-neutral rounded-[2rem] p-7 mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-space font-bold text-lg text-dark">Estado del pedido</h3>
+            <span class="font-space font-bold text-primary text-lg" id="tracker-pct">0%</span>
+        </div>
+        <div class="h-2 bg-gray-200 rounded-full mb-6 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-primary to-blue-400 rounded-full transition-all duration-300" id="tracker-bar" style="width:0%"></div>
+        </div>
+        <div class="space-y-3" id="tracker-stages">
+            <!-- populated by JS -->
+        </div>
+    </div>
+
+    <!-- Reseña -->
+    <div id="review-form" class="bg-white border border-gray-100 rounded-[2rem] p-7 mb-4">
+        <h3 class="font-space font-bold text-lg text-dark mb-1">¿Cómo fue tu experiencia?</h3>
+        <p class="font-inter text-sm text-textMain opacity-70 mb-5">Deja tu reseña (opcional, se publica anónimamente)</p>
+        <div class="flex gap-2 mb-4" id="star-row">
+            <button onclick="CK.setStar(1)" class="star text-3xl transition hover:scale-110" data-s="1">☆</button>
+            <button onclick="CK.setStar(2)" class="star text-3xl transition hover:scale-110" data-s="2">☆</button>
+            <button onclick="CK.setStar(3)" class="star text-3xl transition hover:scale-110" data-s="3">☆</button>
+            <button onclick="CK.setStar(4)" class="star text-3xl transition hover:scale-110" data-s="4">☆</button>
+            <button onclick="CK.setStar(5)" class="star text-3xl transition hover:scale-110" data-s="5">☆</button>
+        </div>
+        <textarea id="rev-text" rows="3" placeholder="Escribe tu opinión..." class="w-full border border-gray-200 p-4 rounded-2xl outline-none bg-neutral/50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/15 transition font-inter resize-none mb-4" oninput="CK.checkReview()"></textarea>
+        <button id="rev-btn" onclick="CK.submitReview()" disabled class="bg-dark hover:bg-primary text-white px-7 py-3 rounded-2xl font-inter font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">Enviar reseña</button>
+    </div>
+    <div id="review-thanks" class="hidden text-center p-8 bg-yellow-50 rounded-[2rem] border border-yellow-100 mb-4">
+        <div class="text-4xl mb-2">⭐</div>
+        <p class="font-space font-bold text-dark">¡Gracias por tu reseña!</p>
+    </div>
+
+    <div class="flex gap-3">
+        <a href="index.html" class="flex-1 text-center bg-neutral hover:bg-gray-200 text-dark py-4 rounded-2xl font-inter font-semibold text-base transition">Volver al inicio</a>
+        <a href="opiniones.html" class="flex-1 text-center bg-primary hover:bg-primaryHover text-white py-4 rounded-2xl font-inter font-semibold text-base transition">Ver opiniones</a>
+    </div>
+</div>
+
+</div><!-- end main col -->
+
+<!-- ── SIDEBAR ── -->
+<div class="hidden lg:block" id="sidebar-wrap">
+    <div class="bg-white rounded-[2rem] p-7 shadow-sm border border-gray-100 sticky top-28">
+        <h3 class="font-space font-bold text-lg text-dark mb-5">Resumen</h3>
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-12 h-12 bg-lightCyan rounded-2xl flex items-center justify-center text-2xl" id="sb-icon">🛒</div>
+            <div>
+                <p class="font-space font-bold text-dark" id="sb-name">Selecciona un servicio</p>
+                <p class="font-inter text-xs text-textMain opacity-70 uppercase tracking-widest mt-0.5" id="sb-complexity">—</p>
+            </div>
+        </div>
+        <div class="border-t border-gray-100 pt-5 space-y-3">
+            <div class="flex justify-between font-inter text-sm text-textMain">
+                <span>Precio base</span>
+                <span id="sb-base">—</span>
+            </div>
+            <div class="flex justify-between font-inter font-bold text-dark pt-2 border-t border-gray-100">
+                <span>Total</span>
+                <span class="text-primary text-lg" id="sb-total">—</span>
+            </div>
+        </div>
+        <div class="mt-5 p-4 bg-lightCyan rounded-2xl text-center">
+            <p class="font-inter text-xs text-primary font-bold uppercase tracking-widest mb-1">Entrega estimada</p>
+            <p class="font-space font-bold text-dark text-lg" id="sb-time">—</p>
+        </div>
+    </div>
+</div>
+
+</div><!-- end grid -->
+</div>
+</main>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="bg-dark text-white/60 py-12 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+        <a href="index.html" class="inline-flex items-center gap-2 mb-5 group">
+            <img src="../ASSETS/Icon.jpg" alt="" class="w-8 h-8 rounded-lg object-cover group-hover:scale-110 transition-all duration-300">
+            <span class="font-space font-bold text-xl text-white">Surface<span class="text-primary">Task</span></span>
+        </a>
+        <div class="flex flex-wrap justify-center gap-6 mb-6 text-sm">
+            <a href="servicios.html" class="hover:text-white transition">Servicios</a>
+            <a href="precios.html" class="hover:text-white transition">Precios</a>
+            <a href="nosotros.html" class="hover:text-white transition">Nosotros</a>
+            <a href="contacto.html" class="hover:text-white transition">Contacto</a>
+            <a href="opiniones.html" class="hover:text-white transition">Opiniones</a>
+            <a href="privacidad.html" class="hover:text-white transition">Privacidad</a>
+            <a href="terminos.html" class="hover:text-white transition">Términos</a>
+        </div>
+        <div class="flex justify-center gap-4 mb-6">
+            <a href="https://instagram.com/surfacetask" target="_blank" rel="noopener" class="text-primary hover:text-primaryHover transition inline-flex items-center gap-1 text-sm">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                Instagram
+            </a>
+            <a href="mailto:contacto@surfacetask.com" class="hover:text-white transition text-sm">contacto@surfacetask.com</a>
+        </div>
+        <p class="text-xs text-white/30">© 2026 SurfaceTask. Todos los derechos reservados.</p>
+    </div>
+</footer>
+<script>
+// ── Checkout State ──
+var CK = {
+    step: 1,
+    svcId: null,
+    svcName: '',
+    svcIcon: '📋',
+    price: 0,
+    complexity: 'basic',
+    stars: 0,
+    catalogData: null,
+
+    // Services catalog embedded
+    catalog: [
+        {id:'diapositivas',nombre:'Diapositivas',icono:'📊',precio_base:500,precio_complejo:1200,tiempo_estimado:'24 – 48 horas'},
+        {id:'documentos',nombre:'Edición de Documentos',icono:'📝',precio_base:300,precio_complejo:800,tiempo_estimado:'12 – 24 horas'},
+        {id:'video',nombre:'Edición de Video',icono:'🎬',precio_base:800,precio_complejo:2000,tiempo_estimado:'48 – 72 horas'},
+        {id:'software',nombre:'Soporte de Software',icono:'💻',precio_base:400,precio_complejo:900,tiempo_estimado:'Mismo día'},
+        {id:'web',nombre:'Página Web',icono:'🌐',precio_base:3000,precio_complejo:8000,tiempo_estimado:'5 – 10 días'},
+        {id:'bundle_estudiante',nombre:'Bundle Estudiante',icono:'🎓',precio_base:900,precio_complejo:900,tiempo_estimado:'24 horas'}
+    ],
+
+    init: function(){
+        // Build service grid
+        var grid = document.getElementById('svc-grid');
+        this.catalog.forEach(function(s){
+            var btn = document.createElement('button');
+            btn.id = 'svc-'+s.id;
+            btn.className = 'flex items-center gap-3 p-4 rounded-2xl border-2 border-gray-200 bg-white text-left hover:border-primary/40 transition-all duration-200 group';
+            btn.innerHTML = '<span class="text-2xl">'+s.icono+'</span><div><p class="font-space font-bold text-dark text-sm">'+s.nombre+'</p><p class="font-inter text-xs text-textMain opacity-70">Desde RD$'+s.precio_base.toLocaleString()+'</p></div>';
+            btn.onclick = function(){ CK.selectSvc(s.id); };
+            grid.appendChild(btn);
+        });
+
+        // Pre-select from URL param
+        var param = new URLSearchParams(window.location.search).get('s');
+        if(param) setTimeout(function(){ CK.selectSvc(param); }, 100);
+    },
+
+    selectSvc: function(id){
+        var s = this.catalog.find(function(x){return x.id===id;});
+        if(!s) return;
+        this.svcId = id;
+        this.svcName = s.nombre;
+        this.svcIcon = s.icono;
+        // Update UI
+        this.catalog.forEach(function(x){
+            var el = document.getElementById('svc-'+x.id);
+            if(el){
+                el.className = 'flex items-center gap-3 p-4 rounded-2xl border-2 transition-all duration-200 text-left '+(x.id===id?'border-primary bg-lightCyan':'border-gray-200 bg-white hover:border-primary/40');
+            }
+        });
+        document.getElementById('btn-step1').disabled = false;
+        this.setComplexity(this.complexity);
+        this.updateSidebar();
+    },
+
+    setComplexity: function(c){
+        this.complexity = c;
+        var s = this.catalog.find(function(x){return x.id===CK.svcId;});
+        this.price = s ? (c==='basic' ? s.precio_base : s.precio_complejo) : 0;
+        // Update buttons
+        var b = document.getElementById('cx-basic'), cx = document.getElementById('cx-complex');
+        if(b) b.className = 'p-5 rounded-2xl border-2 text-left transition '+(c==='basic'?'border-primary bg-lightCyan':'border-gray-200 bg-white hover:border-primary/30');
+        if(cx) cx.className = 'p-5 rounded-2xl border-2 text-left transition '+(c==='complex'?'border-primary bg-lightCyan':'border-gray-200 bg-white hover:border-primary/30');
+        this.updateSidebar();
+    },
+
+    goStep: function(n){
+        document.getElementById('step'+this.step).classList.remove('active');
+        document.getElementById('step'+n).classList.add('active');
+        this.step = n;
+        window.scrollTo({top:0,behavior:'smooth'});
+        // Progress UI
+        var steps = [null,'pb0','pb1','pb2','pb3'];
+        var lines = [null,'line1-fill','line2-fill','line3-fill'];
+        for(var i=1;i<=4;i++){
+            var el=document.getElementById(steps[i]);
+            if(el){
+                var dot=el.querySelector('span');
+                if(dot){ dot.className='w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold '+(i<=n?'bg-primary text-white':'bg-gray-200 text-gray-500'); }
+                el.classList.toggle('text-gray-400',i>n);
+            }
+        }
+        for(var j=1;j<=3;j++){
+            var lf=document.getElementById(lines[j]);
+            if(lf) lf.style.width = (n>j?'100%':'0%');
+        }
+        // Pre-fill from auth
+        if(n===2 && window.SS){
+            var raw=SS.get('st_user');
+            if(raw){try{var u=JSON.parse(raw);
+                var nm=document.getElementById('d-name'),em=document.getElementById('d-email');
+                if(nm&&!nm.value) nm.value=u.name||'';
+                if(em&&!em.value) em.value=u.email||'';
+            }catch(e){}}
+        }
+        this.updateSidebar();
+    },
+
+    validateDetails: function(){
+        var nm=document.getElementById('d-name').value.trim();
+        var em=document.getElementById('d-email').value.trim();
+        var ph=document.getElementById('d-phone').value.trim();
+        var dc=document.getElementById('d-desc').value.trim();
+        if(!nm||!em||!ph||!dc){ alert('Por favor completa todos los campos obligatorios.'); return; }
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ alert('Correo inválido.'); return; }
+        this.goStep(3);
+    },
+
+    fmtCard: function(el){
+        var v=el.value.replace(/\D/g,'').substring(0,16);
+        el.value=v.replace(/(.{4})/g,'$1 ').trim();
+        document.getElementById('card-num-display').textContent=el.value||'•••• •••• •••• ••••';
+    },
+
+    fmtExp: function(el){
+        var v=el.value.replace(/\D/g,'');
+        if(v.length>2) v=v.substring(0,2)+'/'+v.substring(2,4);
+        el.value=v;
+        document.getElementById('card-exp-display').textContent=v||'MM/AA';
+    },
+
+    processPay: function(){
+        var num=document.getElementById('p-num').value.replace(/\s/g,'');
+        var name=document.getElementById('p-name').value.trim();
+        var exp=document.getElementById('p-exp').value;
+        var cvv=document.getElementById('p-cvv').value;
+        var err=document.getElementById('pay-err');
+        err.style.display='none';
+        if(!num||!name||!exp||!cvv){ err.textContent='Completa todos los campos de la tarjeta.'; err.style.display='block'; return; }
+        if(num.length<16){ err.textContent='Número de tarjeta inválido.'; err.style.display='block'; return; }
+        var btn=document.getElementById('pay-btn');
+        btn.disabled=true;
+        btn.innerHTML='<span style="display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:st-spin .7s linear infinite;vertical-align:middle;margin-right:8px"></span>Procesando...';
+        setTimeout(function(){
+            btn.disabled=false; btn.innerHTML='Pagar →';
+            if(num==='4242424242424242'){
+                CK.confirmOrder();
+            } else {
+                err.textContent='Tarjeta declinada. Usa 4242 4242 4242 4242 para el demo.';
+                err.style.display='block';
+            }
+        },2200);
+    },
+
+    confirmOrder: function(){
+        // Save to localStorage
+        var order={
+            id:'ST-'+Date.now(),
+            service:this.svcName,
+            servicio:this.svcName,
+            icon:this.svcIcon,
+            total:this.price,
+            status:'Confirmado',
+            estado:'Confirmado',
+            date:new Date().toLocaleDateString('es-DO',{day:'numeric',month:'short',year:'numeric'}),
+            userEmail:window.SS?SS.get('st_user')?(JSON.parse(SS.get('st_user')||'{}').email||''):'':''
+        };
+        if(window.SS){
+            var ords=JSON.parse(SS.get('st_orders')||'[]');
+            ords.unshift(order);
+            SS.set('st_orders',JSON.stringify(ords));
+        }
+        // Show confirm info
+        document.getElementById('confirm-svc-icon').textContent=this.svcIcon;
+        document.getElementById('confirm-svc-name').textContent=this.svcName;
+        document.getElementById('confirm-total').textContent='RD$'+this.price.toLocaleString();
+        this.goStep(4);
+        this.confetti();
+        this.runTracker();
+    },
+
+    confetti: function(){
+        var wrap=document.getElementById('cf-wrap');
+        var colors=['#00B4D8','#0077A8','#E8F8FC','#1A1A2E','#fbbf24','#a78bfa'];
+        for(var i=0;i<90;i++){
+            var d=document.createElement('div');
+            d.className='cf';
+            var size=Math.random()*10+5;
+            d.style.cssText='left:'+Math.random()*100+'vw;width:'+size+'px;height:'+size+'px;background:'+colors[Math.floor(Math.random()*colors.length)]+';animation-duration:'+(Math.random()*2+2)+'s;animation-delay:'+Math.random()*1+'s;transform:rotate('+Math.random()*360+'deg)';
+            wrap.appendChild(d);
+        }
+        setTimeout(function(){ wrap.innerHTML=''; },3500);
+    },
+
+    runTracker: function(){
+        var stages=[
+            {label:'Pedido recibido',icon:'📋',time:0},
+            {label:'Asignado al equipo',icon:'👥',time:20},
+            {label:'En proceso',icon:'⚙️',time:40},
+            {label:'Revisión final',icon:'🔍',time:70},
+            {label:'Listo para entrega',icon:'🚀',time:100}
+        ];
+        var container=document.getElementById('tracker-stages');
+        container.innerHTML='';
+        stages.forEach(function(s,i){
+            var div=document.createElement('div');
+            div.id='ts-'+i;
+            div.className='tracker-stage flex items-center gap-3 p-3 rounded-2xl border border-gray-100';
+            div.innerHTML='<div class="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-base flex-shrink-0" id="ts-ic-'+i+'">'+s.icon+'</div><div class="flex-1"><p class="font-inter font-semibold text-sm text-dark">'+s.label+'</p></div><div class="w-5 h-5 rounded-full border-2 border-gray-200 flex items-center justify-center" id="ts-chk-'+i+'"></div>';
+            container.appendChild(div);
+        });
+        var pct=0, bar=document.getElementById('tracker-bar'), pctEl=document.getElementById('tracker-pct');
+        var idx=0;
+        var iv=setInterval(function(){
+            pct=Math.min(pct+0.35,100);
+            bar.style.width=pct+'%';
+            pctEl.textContent=Math.round(pct)+'%';
+            // Activate stages
+            while(idx<stages.length && pct>=stages[idx].time){
+                var el=document.getElementById('ts-'+idx);
+                var chk=document.getElementById('ts-chk-'+idx);
+                if(el) el.className='tracker-stage flex items-center gap-3 p-3 rounded-2xl bg-lightCyan border border-primary/20';
+                if(chk) chk.innerHTML='<svg class="w-3 h-3 text-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+                idx++;
+            }
+            if(pct>=100) clearInterval(iv);
+        },200);
+    },
+
+    setStar: function(n){
+        this.stars=n;
+        document.querySelectorAll('.star').forEach(function(b){ b.textContent = parseInt(b.dataset.s)<=n?'★':'☆'; b.style.color = parseInt(b.dataset.s)<=n?'#fbbf24':'#d1d5db'; });
+        this.checkReview();
+    },
+
+    checkReview: function(){
+        var txt=document.getElementById('rev-text').value.trim();
+        var btn=document.getElementById('rev-btn');
+        if(btn) btn.disabled=!(this.stars>0&&txt.length>0);
+    },
+
+    submitReview: function(){
+        var txt=document.getElementById('rev-text').value.trim();
+        if(!this.stars||!txt)return;
+        var review={name:'Cliente verificado',role:'',text:txt,rating:this.stars,servicio:this.svcName,fecha:new Date().toLocaleDateString('es-DO',{month:'short',year:'numeric'}),avatar:'https://ui-avatars.com/api/?name=C&background=00B4D8&color=fff'};
+        if(window.SS){var r=JSON.parse(SS.get('st_reviews')||'[]');r.unshift(review);SS.set('st_reviews',JSON.stringify(r));}
+        document.getElementById('review-form').style.display='none';
+        document.getElementById('review-thanks').style.display='block';
+    },
+
+    updateSidebar: function(){
+        var s=this.catalog.find(function(x){return x.id===CK.svcId;});
+        document.getElementById('sb-icon').textContent = s?s.icono:'🛒';
+        document.getElementById('sb-name').textContent = s?s.nombre:'Selecciona un servicio';
+        document.getElementById('sb-complexity').textContent = s?(this.complexity==='basic'?'Básico':'Complejo'):'—';
+        document.getElementById('sb-base').textContent = s?'RD$'+this.price.toLocaleString():'—';
+        document.getElementById('sb-total').textContent = s?'RD$'+this.price.toLocaleString():'—';
+        document.getElementById('sb-time').textContent = s?s.tiempo_estimado:'—';
+    }
+};
+
+document.addEventListener('DOMContentLoaded', function(){ CK.init(); });
+</script>
+<script src="../JS/app.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>

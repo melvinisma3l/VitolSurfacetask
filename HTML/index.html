@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SurfaceTask | Haz tus tareas más fácil</title>
+    <meta name="description" content="Plataforma de servicios digitales profesionales. Diapositivas, video, documentos, soporte y desarrollo web.">
+    <meta name="theme-color" content="#1A1A2E">
+    <link rel="icon" type="image/jpeg" href="../ASSETS/Icon.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: { extend: {
+            colors: {
+                primary:'#00B4D8', primaryHover:'#0077A8',
+                dark:'#1A1A2E', lightCyan:'#E8F8FC',
+                textMain:'#5E6472', neutral:'#F4F4F6'
+            },
+            fontFamily: { space:['"Space Grotesk"','sans-serif'], inter:['"Inter"','sans-serif'] },
+            animation: {
+                'blob':'blob 10s infinite',
+                'text-shimmer':'text-shimmer 3s ease-out infinite alternate',
+                'float':'float 6s ease-in-out infinite',
+                'float-delayed':'float 6s ease-in-out 3s infinite'
+            },
+            keyframes: {
+                blob:{'0%':{transform:'translate(0,0) scale(1)'},'33%':{transform:'translate(30px,-50px) scale(1.1)'},'66%':{transform:'translate(-20px,20px) scale(0.9)'},'100%':{transform:'translate(0,0) scale(1)'}},
+                'text-shimmer':{'0%':{backgroundPosition:'0% 50%'},'100%':{backgroundPosition:'100% 50%'}},
+                float:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-15px)'}}
+            }
+        }}
+    }
+    </script>
+    <script src="../JS/ST.js"></script>
+    <link rel="stylesheet" href="../CSS/styles.css">
+    
+    <style>
+    /* ── Auth + Onboarding modal styles ── */
+    #st-ob-modal, #st-auth-modal {
+        display: none;
+        position: fixed; inset: 0; z-index: 9999;
+        align-items: center; justify-content: center;
+        padding: 1rem;
+        background: rgba(26,26,46,.85);
+        backdrop-filter: blur(18px);
+        transition: opacity .26s;
+    }
+    .st-modal-card {
+        background: #fff; border-radius: 2rem; width: 100%; overflow: hidden;
+        box-shadow: 0 30px 80px rgba(0,0,0,.22);
+    }
+    /* Onboarding */
+    .st-ob-slide { display: none; }
+    .st-ob-slide.active { display: block; animation: stIn .32s ease; }
+    @keyframes stIn { from { opacity:0; transform:translateX(24px) } to { opacity:1; transform:none } }
+    .st-opt {
+        display: block; width: 100%; text-align: left;
+        padding: .75rem 1.1rem; margin-bottom: .5rem;
+        border: 2px solid #e5e7eb; border-radius: 1rem;
+        background: #fff; font-family: 'Inter',sans-serif;
+        font-size: .95rem; color: #1A1A2E; cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+    .st-opt:hover { border-color: #00B4D8; background: #E8F8FC; }
+    .st-opt.sel  { border-color: #00B4D8; background: #E8F8FC; font-weight: 600; }
+    .st-next {
+        width: 100%; padding: .85rem; margin-top: .6rem;
+        border: none; border-radius: .875rem;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: 1rem;
+        cursor: pointer; transition: background .18s, opacity .18s;
+    }
+    .st-next:disabled  { background: #d1d5db; color: #9ca3af; cursor: not-allowed; }
+    .st-next:not(:disabled) { background: #00B4D8; color: #fff; }
+    /* Auth tabs */
+    .atab {
+        flex: 1; padding: .85rem;
+        font-family: 'Space Grotesk',sans-serif; font-weight: 700; font-size: .875rem;
+        border: none; border-bottom: 2px solid transparent;
+        background: transparent; cursor: pointer;
+        transition: color .15s, border-color .15s;
+        color: #5E6472;
+    }
+    .atab.on { color: #1A1A2E; border-bottom-color: #00B4D8; }
+    .apanel { display: none; }
+    .apanel.on { display: block; }
+    /* Auth inputs */
+    .ainp {
+        width: 100%; border: 1.5px solid #e5e7eb; padding: .8rem 1rem;
+        border-radius: .875rem; outline: none; box-sizing: border-box;
+        background: #f9fafb; font-family: 'Inter',sans-serif;
+        font-size: .9rem; color: #1A1A2E;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .ainp:focus { border-color: #00B4D8; box-shadow: 0 0 0 3px rgba(0,180,216,.12); background: #fff; }
+    .asub {
+        width: 100%; padding: .85rem; border: none; border-radius: .875rem;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .95rem;
+        color: #fff; background: #1A1A2E; cursor: pointer;
+        transition: background .18s, transform .15s;
+    }
+    .asub:hover   { background: #00B4D8; transform: translateY(-1px); }
+    .asub:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+    /* Nav buttons */
+    .st-nav-user {
+        display: flex; align-items: center; gap: .45rem;
+        text-decoration: none; padding: .3rem .75rem;
+        border: 1px solid rgba(255,255,255,.2); border-radius: 50px;
+        font-family: 'Inter',sans-serif; font-size: .85rem; color: rgba(255,255,255,.85);
+        transition: background .15s;
+    }
+    .st-nav-user:hover { background: rgba(255,255,255,.1); }
+    .st-nav-avatar {
+        width: 26px; height: 26px; border-radius: 50%;
+        background: #00B4D8; color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .7rem;
+    }
+    .st-nav-btn-order {
+        padding: .45rem 1.1rem; border-radius: 50px; border: none;
+        background: #00B4D8; color: #fff;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .85rem;
+        cursor: pointer; transition: background .15s;
+    }
+    .st-nav-btn-order:hover { background: #0077A8; }
+    .st-nav-btn-out {
+        padding: .4rem .75rem; border-radius: 50px;
+        border: 1px solid rgba(255,255,255,.15); background: transparent;
+        color: rgba(255,255,255,.5); font-family: 'Inter',sans-serif;
+        font-size: .8rem; cursor: pointer; transition: color .15s;
+    }
+    .st-nav-btn-out:hover { color: #fff; }
+    .st-nav-btn-login {
+        padding: .45rem 1rem; border-radius: .75rem;
+        border: 1px solid rgba(255,255,255,.2); background: transparent;
+        color: rgba(255,255,255,.8); font-family: 'Inter',sans-serif;
+        font-weight: 600; font-size: .875rem; cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .st-nav-btn-login:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .st-nav-btn-register {
+        padding: .45rem 1.2rem; border-radius: 50px; border: none;
+        background: #00B4D8; color: #fff;
+        font-family: 'Inter',sans-serif; font-weight: 600; font-size: .875rem;
+        cursor: pointer; box-shadow: 0 4px 12px rgba(0,180,216,.3);
+        transition: background .15s, transform .15s;
+    }
+    .st-nav-btn-register:hover { background: #0077A8; transform: translateY(-1px); }
+    @keyframes st-spin { to { transform: rotate(360deg); } }
+    [x-cloak] { display: none !important; }
+    </style>
+    
+</head>
+<body class="font-inter text-textMain bg-neutral antialiased overflow-x-hidden selection:bg-primary selection:text-white" x-data="appLogic()">
+
+<!-- ═══ ONBOARDING MODAL ═══ -->
+<div id="st-ob-modal" aria-modal="true" role="dialog" aria-label="Bienvenida" onclick="if(event.target===this)OB_Skip()">
+    <div class="st-modal-card" style="max-width:460px;padding:2.5rem;position:relative">
+        <button onclick="OB_Skip()" aria-label="Cerrar" style="position:absolute;top:1rem;right:1rem;background:none;border:none;cursor:pointer;color:#9ca3af;font-size:1.3rem;line-height:1;padding:.25rem .5rem;border-radius:.5rem;transition:color .15s" onmouseover="this.style.color='#1A1A2E'" onmouseout="this.style.color='#9ca3af'">✕</button>
+        <div style="text-align:center;margin-bottom:1.5rem">
+            <img src="../ASSETS/Icon.jpg" alt="" style="width:44px;height:44px;border-radius:.75rem;object-fit:cover;display:inline-block;margin-bottom:.5rem" onerror="this.style.display='none'">
+            <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.4rem;color:#1A1A2E;margin:0 0 .6rem">Bienvenido a SurfaceTask</h2>
+            <div style="display:flex;gap:.4rem;justify-content:center">
+                <span id="ob-d0" style="width:8px;height:8px;border-radius:50%;background:#00B4D8;display:inline-block;transition:background .2s"></span>
+                <span id="ob-d1" style="width:8px;height:8px;border-radius:50%;background:#e5e7eb;display:inline-block;transition:background .2s"></span>
+            </div>
+        </div>
+        <div id="ob-s0" class="st-ob-slide active">
+            <p style="font-family:'Inter',sans-serif;font-weight:600;font-size:1rem;color:#1A1A2E;margin-bottom:.9rem">¿Quién eres tú?</p>
+            <button class="st-opt" onclick="OB_Pick(0,this)">🎓 Estudiante</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">💼 Emprendedor</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">👔 Profesional</button>
+            <button class="st-opt" onclick="OB_Pick(0,this)">🎬 Creador de Contenido</button>
+            <button id="ob-n0" class="st-next" disabled onclick="OB_Next(0)">Siguiente →</button>
+        </div>
+        <div id="ob-s1" class="st-ob-slide">
+            <p style="font-family:'Inter',sans-serif;font-weight:600;font-size:1rem;color:#1A1A2E;margin-bottom:.9rem">¿Cómo nos encontraste?</p>
+            <button class="st-opt" onclick="OB_Pick(1,this)">📸 Instagram</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🎵 TikTok</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🔍 Google</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">🤝 Un amigo</button>
+            <button class="st-opt" onclick="OB_Pick(1,this)">✨ Otro</button>
+            <button id="ob-n1" class="st-next" disabled onclick="OB_Next(1)">Comenzar →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ AUTH MODAL ═══ -->
+<div id="st-auth-modal" aria-modal="true" role="dialog" aria-label="Acceso" onclick="if(event.target===this)ST_CloseAuth()">
+    <div class="st-modal-card" style="max-width:420px">
+        <div style="display:flex;border-bottom:1px solid #f3f4f6">
+            <button id="at-login" class="atab on" onclick="ST_Tab('login')">Iniciar sesión</button>
+            <button id="at-register" class="atab" onclick="ST_Tab('register')">Crear cuenta</button>
+        </div>
+        <div style="padding:2rem">
+            <div style="text-align:center;margin-bottom:1.4rem;display:flex;align-items:center;justify-content:center;gap:.5rem">
+                <img src="../ASSETS/Icon.jpg" alt="" style="width:30px;height:30px;border-radius:.5rem;object-fit:cover" onerror="this.style.display='none'">
+                <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.15rem;color:#1A1A2E">Surface<span style="color:#00B4D8">Task</span></span>
+            </div>
+            <div id="a-err" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:.75rem;padding:.7rem 1rem;color:#dc2626;font-family:'Inter',sans-serif;font-size:.85rem;margin-bottom:.9rem"></div>
+            <div id="a-ok"  style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.75rem;padding:.7rem 1rem;color:#16a34a;font-family:'Inter',sans-serif;font-size:.85rem;margin-bottom:.9rem"></div>
+
+            <!-- LOGIN -->
+            <div id="ap-login" class="apanel on">
+                <div style="margin-bottom:.9rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Correo electrónico</label>
+                    <input id="li-em" type="email" placeholder="tu@correo.com" class="ainp">
+                </div>
+                <div style="margin-bottom:1.1rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Contraseña</label>
+                    <input id="li-pw" type="password" placeholder="••••••••" class="ainp" onkeydown="if(event.key==='Enter')ST_Login()">
+                </div>
+                <button id="li-btn" class="asub" onclick="ST_Login()">Entrar →</button>
+                <p style="text-align:center;font-family:'Inter',sans-serif;font-size:.8rem;color:#5E6472;margin-top:.8rem">
+                    ¿No tienes cuenta?
+                    <button onclick="ST_Tab('register')" style="color:#00B4D8;font-weight:600;background:none;border:none;cursor:pointer">Créala gratis</button>
+                </p>
+            </div>
+
+            <!-- REGISTER -->
+            <div id="ap-register" class="apanel">
+                <div style="margin-bottom:.8rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Nombre completo</label>
+                    <input id="rg-nm" type="text" placeholder="Ej. María García" class="ainp">
+                </div>
+                <div style="margin-bottom:.8rem">
+                    <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Correo electrónico</label>
+                    <input id="rg-em" type="email" placeholder="tu@correo.com" class="ainp">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1.1rem">
+                    <div>
+                        <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Contraseña</label>
+                        <input id="rg-pw" type="password" placeholder="Mín. 6" class="ainp">
+                    </div>
+                    <div>
+                        <label style="display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:.82rem;color:#1A1A2E;margin-bottom:.35rem">Confirmar</label>
+                        <input id="rg-c" type="password" placeholder="Repite" class="ainp" onkeydown="if(event.key==='Enter')ST_Register()">
+                    </div>
+                </div>
+                <button id="rg-btn" class="asub" onclick="ST_Register()">Crear cuenta →</button>
+                <p style="text-align:center;font-family:'Inter',sans-serif;font-size:.8rem;color:#5E6472;margin-top:.8rem">
+                    ¿Ya tienes cuenta?
+                    <button onclick="ST_Tab('login')" style="color:#00B4D8;font-weight:600;background:none;border:none;cursor:pointer">Inicia sesión</button>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ═══ NAV ═══ -->
+<nav x-data="{open:false,scrolled:false}" @scroll.window="scrolled=(window.pageYOffset>20)"
+     :class="scrolled?'bg-dark/90 backdrop-blur-xl border-white/10 shadow-lg py-1':'bg-transparent border-transparent py-4'"
+     class="fixed w-full z-50 text-white transition-all duration-300 border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+            <!-- Logo -->
+            <a href="index.html" class="flex items-center gap-2 font-space font-bold text-2xl tracking-tight group">
+                <img src="../ASSETS/Icon.jpg" alt="SurfaceTask" class="w-8 h-8 rounded-lg object-cover group-hover:scale-110 transition-all duration-300 shadow-[0_0_10px_rgba(0,180,216,.2)]">
+                <span>Surface<span class="text-primary">Task</span></span>
+            </a>
+            <!-- Desktop links -->
+            <div class="hidden md:flex items-center space-x-6 font-inter font-medium text-gray-300 text-sm">
+                <a href="index.html" class="bg-primary hover:bg-primaryHover text-white font-semibold px-5 py-2 rounded-full transition shadow-[0_4px_14px_rgba(0,180,216,.3)]">Inicio</a><a href="servicios.html" class="hover:text-white transition">Servicios</a><a href="precios.html" class="hover:text-white transition">Precios</a><a href="nosotros.html" class="hover:text-white transition">Nosotros</a><a href="contacto.html" class="hover:text-white transition">Contacto</a>
+            </div>
+            <!-- Auth buttons (populated by ST.js) -->
+            <div id="nav-auth-btns" class="hidden md:flex items-center gap-2"></div>
+            <!-- Hamburger -->
+            <button @click="open=!open" class="md:hidden text-white p-2 rounded-lg hover:bg-white/10 transition focus:outline-none focus:ring-2 focus:ring-primary" aria-label="Menú">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+    </div>
+    <!-- Mobile menu -->
+    <div x-show="open" x-transition x-cloak class="md:hidden bg-dark px-4 pb-5 border-t border-white/10 text-gray-300 font-inter">
+        <a href="index.html" @click="open=false" class="mobile-link block py-3 text-primary font-bold border-b border-white/5">Inicio</a><a href="servicios.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Servicios</a><a href="precios.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Precios</a><a href="nosotros.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Nosotros</a><a href="contacto.html" @click="open=false" class="mobile-link block py-3 hover:text-white transition border-b border-white/5">Contacto</a>
+        <div class="flex gap-2 pt-3 mt-2 border-t border-white/10">
+            <button onclick="ST_OpenAuth('login')" class="flex-1 py-2.5 rounded-xl border border-white/20 text-white text-sm font-semibold bg-transparent cursor-pointer">Entrar</button>
+            <button onclick="ST_OpenAuth('register')" class="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold cursor-pointer" style="background:#00B4D8;border:none">Registrarse</button>
+        </div>
+    </div>
+</nav>
+<!-- ═══ HERO ═══ -->
+<header class="relative bg-dark text-white min-h-[95vh] flex items-center pt-28 pb-32 overflow-hidden">
+    <div class="absolute inset-0 opacity-[.03] pointer-events-none" style="background-image:radial-gradient(circle,#fff 1px,transparent 1px);background-size:24px 24px"></div>
+    <div class="absolute top-1/4 -left-32 w-[32rem] h-[32rem] bg-primary rounded-full mix-blend-screen blur-[140px] opacity-20 animate-pulse pointer-events-none"></div>
+    <div class="absolute bottom-0 right-0 w-[40rem] h-[40rem] bg-purple-600 rounded-full mix-blend-screen blur-[160px] opacity-20 animate-pulse pointer-events-none" style="animation-delay:2s"></div>
+    <div class="absolute top-1/3 left-1/4 w-2 h-2 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,.8)] animate-float pointer-events-none"></div>
+    <div class="absolute top-1/2 right-1/3 w-3 h-3 bg-primary rounded-full shadow-[0_0_15px_rgba(0,180,216,.8)] animate-float pointer-events-none" style="animation-delay:1.5s"></div>
+    <div class="absolute bottom-1/3 left-1/2 w-2 h-2 bg-purple-400 rounded-full shadow-[0_0_10px_rgba(168,85,247,.8)] animate-float pointer-events-none" style="animation-delay:.5s"></div>
+
+    <div class="max-w-7xl mx-auto px-4 w-full relative z-10 grid lg:grid-cols-2 gap-12 items-center">
+        <div class="space-y-8 animate-on-scroll">
+            <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
+                <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>
+                <span class="text-white/80 font-inter text-sm font-medium">Tu proyecto digital, resuelto.</span>
+            </div>
+            <h1 class="font-space font-bold text-5xl md:text-6xl lg:text-[4.5rem] leading-[1.05] tracking-tight">
+                Haz tus tareas más <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-400 to-purple-500">fáciles</span> con SurfaceTask
+            </h1>
+            <p class="font-inter text-lg md:text-xl text-gray-400 max-w-xl leading-relaxed">
+                Nos encargamos de tus presentaciones, documentos, videos y desarrollo web con calidad profesional.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 pt-2">
+                <button onclick="goToCheckout()" class="group relative overflow-hidden bg-primary hover:bg-primaryHover text-white px-8 py-4 rounded-full font-inter font-semibold text-lg transition-all shadow-[0_0_20px_rgba(0,180,216,.4)] hover:shadow-[0_0_40px_rgba(0,180,216,.6)] hover:-translate-y-1">
+                    <span class="relative z-10">Ordenar ahora</span>
+                    <div class="absolute inset-0 translate-x-[-100%] bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:translate-x-[100%] transition-transform duration-700 pointer-events-none"></div>
+                </button>
+                <a href="servicios.html" class="group bg-white/5 border border-white/10 hover:bg-white/10 text-white px-8 py-4 rounded-full font-inter font-semibold text-lg text-center transition-all backdrop-blur-sm hover:-translate-y-1">
+                    Ver servicios <span class="inline-block group-hover:translate-x-1.5 transition-transform duration-300">&rarr;</span>
+                </a>
+            </div>
+        </div>
+        <!-- Hero visual card -->
+        <div class="hidden lg:flex relative justify-center items-center animate-on-scroll">
+            <div class="absolute inset-0 bg-gradient-to-tr from-primary/20 to-purple-600/20 blur-[80px] rounded-full pointer-events-none"></div>
+            <div class="w-full max-w-md relative z-10">
+                <div class="bg-white/10 border border-white/20 p-8 rounded-[2rem] backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,.3)] rotate-2 hover:rotate-0 hover:-translate-y-3 hover:shadow-[0_30px_60px_rgba(0,180,216,.2)] transition-all duration-500 cursor-default">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-3">
+                            <img src="https://i.pravatar.cc/48?img=44" alt="" class="w-12 h-12 rounded-full object-cover shadow-lg">
+                            <div>
+                                <p class="font-space font-bold text-white">María Fernanda</p>
+                                <p class="font-inter text-xs text-white/60">Emprendedora · Hace 2 horas</p>
+                            </div>
+                        </div>
+                        <span class="bg-primary/20 text-primary px-3 py-1 rounded-full text-xs font-bold font-inter">Entregado</span>
+                    </div>
+                    <div class="flex text-yellow-400 gap-1 mb-3">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    </div>
+                    <p class="font-inter text-sm text-white/90 leading-relaxed">"El diseño de mis diapositivas quedó impecable. Rapidez y profesionalismo total. ¡Ahorré muchísimo tiempo!"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ═══ STATS ═══ -->
+<section class="relative z-20 -mt-16 max-w-6xl mx-auto px-4 counter-trigger animate-on-scroll">
+    <div class="bg-white/95 backdrop-blur-xl rounded-[2.5rem] p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,0,0,.06)] border border-white flex flex-col md:flex-row justify-around items-center gap-8 md:gap-0 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+        <div class="text-center w-full md:w-auto pt-4 md:pt-0">
+            <div class="font-space font-bold text-4xl md:text-5xl text-dark tracking-tighter">+<span class="counter-value text-primary" data-target="100">100</span></div>
+            <p class="font-inter font-semibold text-textMain text-xs tracking-widest uppercase mt-1">Proyectos</p>
+        </div>
+        <div class="text-center w-full md:w-auto pt-6 md:pt-0">
+            <div class="font-space font-bold text-4xl md:text-5xl text-dark tracking-tighter">+<span class="counter-value text-primary" data-target="80">80</span></div>
+            <p class="font-inter font-semibold text-textMain text-xs tracking-widest uppercase mt-1">Clientes</p>
+        </div>
+        <div class="text-center w-full md:w-auto pt-6 md:pt-0">
+            <div class="font-space font-bold text-4xl md:text-5xl text-dark tracking-tighter"><span class="counter-value text-primary" data-target="5">5</span></div>
+            <p class="font-inter font-semibold text-textMain text-xs tracking-widest uppercase mt-1">Servicios</p>
+        </div>
+        <div class="text-center w-full md:w-auto pt-6 md:pt-0 pb-4 md:pb-0">
+            <div class="font-space font-bold text-4xl md:text-5xl text-dark tracking-tighter"><span class="counter-value text-primary" data-target="5">5</span><span class="text-yellow-400 ml-1">★</span></div>
+            <p class="font-inter font-semibold text-textMain text-xs tracking-widest uppercase mt-1">Calificación</p>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ SERVICIOS PREVIEW ═══ -->
+<section class="pt-28 pb-24 relative overflow-hidden" id="servicios">
+    <div class="absolute top-0 right-0 w-[40rem] h-[40rem] bg-primary/5 rounded-full blur-[120px] animate-blob pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-4 relative z-10">
+        <div class="text-center mb-14 animate-on-scroll">
+            <span class="text-primary font-inter font-bold tracking-widest uppercase text-xs bg-primary/10 px-4 py-2 rounded-full mb-4 inline-block">Nuestros Servicios</span>
+            <h2 class="font-space font-bold text-4xl md:text-5xl text-dark mb-4 tracking-tight">Soluciones a tu medida</h2>
+            <p class="font-inter text-textMain text-lg max-w-2xl mx-auto opacity-80 leading-relaxed">Delega tus proyectos digitales y académicos en manos expertas.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <template x-for="(s,i) in $store.catalog.servicios" :key="s.id">
+                <a :href="'servicios.html#'+s.id" :class="i===0 ? 'md:col-span-2' : ''"
+                   class="bg-white rounded-[2rem] p-8 shadow-[0_4px_20px_rgba(0,0,0,.03)] hover:shadow-[0_15px_50px_rgba(0,180,216,.08)] hover:border-primary/20 hover:-translate-y-1 transition-all duration-500 border border-gray-100 flex flex-col justify-between group relative overflow-hidden animate-on-scroll">
+                    <div class="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-[60px] group-hover:bg-primary/10 transition-all duration-700 pointer-events-none"></div>
+                    <div class="relative z-10">
+                        <div class="w-14 h-14 bg-lightCyan text-3xl flex items-center justify-center rounded-2xl mb-5 group-hover:scale-110 group-hover:-rotate-3 transition duration-500" x-text="s.icono"></div>
+                        <h3 class="font-space font-bold text-2xl text-dark mb-3 tracking-tight group-hover:text-primary transition-colors" x-text="s.nombre"></h3>
+                        <p class="font-inter text-textMain opacity-80 leading-relaxed" x-text="s.descripcion"></p>
+                    </div>
+                    <span class="relative z-10 inline-flex items-center mt-6 text-primary font-inter font-semibold text-sm group-hover:text-primaryHover transition">
+                        Ver servicio
+                        <svg class="w-4 h-4 ml-1 group-hover:translate-x-1.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </span>
+                </a>
+            </template>
+            <template x-for="b in $store.catalog.bundles" :key="b.id">
+                <a href="precios.html" class="md:col-span-3 bg-gradient-to-br from-primary to-primaryHover rounded-[2rem] p-10 md:p-12 shadow-xl hover:-translate-y-1 transition-all duration-500 group flex flex-col md:flex-row items-center justify-between text-white relative overflow-hidden animate-on-scroll mt-2">
+                    <div class="relative z-10 md:w-2/3 text-center md:text-left mb-6 md:mb-0">
+                        <h3 class="font-space font-bold text-3xl mb-3 flex items-center justify-center md:justify-start gap-3">🎓 <span x-text="b.nombre"></span></h3>
+                        <p class="font-inter text-white/90 text-lg" x-text="b.descripcion"></p>
+                    </div>
+                    <span class="relative z-10 inline-flex items-center bg-white text-dark px-8 py-4 rounded-full font-inter font-bold text-lg transition-all w-full md:w-auto justify-center shadow-md">
+                        Ver precio →
+                    </span>
+                </a>
+            </template>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ POR QUÉ ELEGIRNOS ═══ -->
+<section class="py-28 bg-white border-y border-gray-100 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-16 items-center">
+        <div class="animate-on-scroll">
+            <span class="text-primary font-inter font-bold tracking-widest uppercase text-xs bg-primary/10 px-4 py-2 rounded-full mb-5 inline-block">Por qué elegirnos</span>
+            <h2 class="font-space font-bold text-4xl lg:text-5xl text-dark mb-5 leading-[1.1] tracking-tight">No somos una agencia, somos tu socio estratégico.</h2>
+            <p class="font-inter text-textMain text-lg opacity-80 mb-8 leading-relaxed">Nos integramos a tu ritmo para garantizar resultados impecables.</p>
+            <a href="nosotros.html" class="inline-flex items-center gap-2 font-inter font-bold text-primary hover:text-primaryHover transition group">
+                Conoce al equipo <svg class="w-5 h-5 group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+            </a>
+        </div>
+        <div class="space-y-8">
+            <div class="flex gap-5 items-start animate-on-scroll group cursor-default p-5 rounded-[2rem] hover:bg-white hover:shadow-[0_10px_40px_rgba(0,180,216,.08)] border border-transparent hover:border-primary/10 transition-all duration-500">
+                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-lightCyan border border-primary/15 text-2xl flex items-center justify-center group-hover:bg-primary group-hover:text-white group-hover:scale-110 transition-all duration-400">⏱️</div>
+                <div><h4 class="font-space font-bold text-xl text-dark mb-1 group-hover:text-primary transition-colors">Rapidez Extrema</h4><p class="font-inter text-textMain opacity-75 leading-relaxed text-sm">Cumplimos con los tiempos acordados. Tu urgencia es nuestra prioridad.</p></div>
+            </div>
+            <div class="flex gap-5 items-start animate-on-scroll group cursor-default p-5 rounded-[2rem] hover:bg-white hover:shadow-[0_10px_40px_rgba(0,180,216,.08)] border border-transparent hover:border-primary/10 transition-all duration-500">
+                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-lightCyan border border-primary/15 text-2xl flex items-center justify-center group-hover:bg-primary group-hover:text-white group-hover:scale-110 transition-all duration-400">💵</div>
+                <div><h4 class="font-space font-bold text-xl text-dark mb-1 group-hover:text-primary transition-colors">Precios Accesibles</h4><p class="font-inter text-textMain opacity-75 leading-relaxed text-sm">Calidad premium ajustada a presupuestos de estudiantes y emprendedores.</p></div>
+            </div>
+            <div class="flex gap-5 items-start animate-on-scroll group cursor-default p-5 rounded-[2rem] hover:bg-white hover:shadow-[0_10px_40px_rgba(0,180,216,.08)] border border-transparent hover:border-primary/10 transition-all duration-500">
+                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-lightCyan border border-primary/15 text-2xl flex items-center justify-center group-hover:bg-primary group-hover:text-white group-hover:scale-110 transition-all duration-400">⭐</div>
+                <div><h4 class="font-space font-bold text-xl text-dark mb-1 group-hover:text-primary transition-colors">Estándar Profesional</h4><p class="font-inter text-textMain opacity-75 leading-relaxed text-sm">Cada proyecto revisado al milímetro para garantizar excelencia total.</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ TESTIMONIOS ═══ -->
+<section class="py-28 bg-white relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="text-center mb-14 animate-on-scroll">
+            <h2 class="font-space font-bold text-4xl md:text-5xl text-dark tracking-tight mb-3">Lo que dicen nuestros clientes</h2>
+            <p class="font-inter text-textMain text-lg max-w-xl mx-auto opacity-80">No solo lo decimos nosotros.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <template x-for="r in $store.reviews.list" :key="r.name">
+                <div class="bg-gradient-to-b from-white to-neutral p-8 rounded-[2rem] border border-gray-100/50 hover:border-primary/20 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(0,180,216,.08)] transition-all duration-500 animate-on-scroll">
+                    <div class="flex text-yellow-400 gap-1 mb-4">
+                        <template x-for="s in r.rating"><svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg></template>
+                    </div>
+                    <p class="font-inter text-dark mb-6 leading-relaxed font-medium" x-text="'"' + r.text + '"''></p>
+                    <div class="flex items-center gap-3 border-t border-gray-100 pt-5">
+                        <img :src="r.avatar" :alt="r.name" class="w-10 h-10 rounded-full object-cover shadow-sm">
+                        <div>
+                            <p class="font-space font-bold text-dark text-sm" x-text="r.name"></p>
+                            <p class="font-inter text-xs text-textMain opacity-70 uppercase tracking-wide" x-text="r.role"></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+        <div class="mt-12 text-center animate-on-scroll">
+            <a href="opinion.html" class="inline-flex items-center gap-2 bg-dark hover:bg-primary text-white px-8 py-4 rounded-full font-inter font-semibold text-base transition-all hover:-translate-y-1 shadow-[0_0_20px_rgba(0,180,216,.2)] hover:shadow-[0_0_40px_rgba(0,180,216,.5)]">
+                Dejar una opinión <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ CTA FINAL ═══ -->
+<section class="py-24 bg-neutral px-4">
+    <div class="max-w-5xl mx-auto bg-dark rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,.15)] animate-on-scroll">
+        <div class="absolute top-0 right-0 w-[40rem] h-[40rem] bg-primary/20 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 w-[30rem] h-[30rem] bg-purple-600/20 rounded-full blur-[100px] translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
+        <div class="relative z-10">
+            <h2 class="font-space font-bold text-4xl md:text-5xl lg:text-6xl text-white mb-5 tracking-tight leading-[1.1]">¡No dejes tus proyectos para último minuto!</h2>
+            <p class="font-inter text-xl mb-10 text-white/70 leading-relaxed">Déjalo en manos de expertos y asegura el éxito de tus entregas.</p>
+            <button onclick="goToCheckout()" class="group relative overflow-hidden bg-primary hover:bg-primaryHover text-white px-10 py-5 rounded-full font-inter font-semibold text-lg transition-all shadow-[0_0_20px_rgba(0,180,216,.3)] hover:shadow-[0_0_50px_rgba(0,180,216,.6)] hover:-translate-y-1">
+                <span class="relative z-10 flex items-center gap-2">Ordenar ahora <svg class="w-5 h-5 group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></span>
+                <div class="absolute inset-0 translate-x-[-100%] bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:translate-x-[100%] transition-transform duration-700 pointer-events-none"></div>
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="bg-dark text-white/60 py-12 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+        <a href="index.html" class="inline-flex items-center gap-2 mb-5 group">
+            <img src="../ASSETS/Icon.jpg" alt="" class="w-8 h-8 rounded-lg object-cover group-hover:scale-110 transition-all duration-300">
+            <span class="font-space font-bold text-xl text-white">Surface<span class="text-primary">Task</span></span>
+        </a>
+        <div class="flex flex-wrap justify-center gap-6 mb-6 text-sm">
+            <a href="servicios.html" class="hover:text-white transition">Servicios</a>
+            <a href="precios.html" class="hover:text-white transition">Precios</a>
+            <a href="nosotros.html" class="hover:text-white transition">Nosotros</a>
+            <a href="contacto.html" class="hover:text-white transition">Contacto</a>
+            <a href="opiniones.html" class="hover:text-white transition">Opiniones</a>
+            <a href="privacidad.html" class="hover:text-white transition">Privacidad</a>
+            <a href="terminos.html" class="hover:text-white transition">Términos</a>
+        </div>
+        <div class="flex justify-center gap-4 mb-6">
+            <a href="https://instagram.com/surfacetask" target="_blank" rel="noopener" class="text-primary hover:text-primaryHover transition inline-flex items-center gap-1 text-sm">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                Instagram
+            </a>
+            <a href="mailto:contacto@surfacetask.com" class="hover:text-white transition text-sm">contacto@surfacetask.com</a>
+        </div>
+        <p class="text-xs text-white/30">© 2026 SurfaceTask. Todos los derechos reservados.</p>
+    </div>
+</footer>
+<button x-data="{show:false}" @scroll.window="show=window.pageYOffset>500" x-show="show" x-transition.opacity @click="window.scrollTo({top:0,behavior:'smooth'})"
+    class="fixed bottom-8 right-8 bg-dark hover:bg-primary text-white p-3 rounded-full shadow-2xl hover:-translate-y-1 transition-all z-40" aria-label="Volver arriba" style="display:none">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+</button>
+<script src="../JS/app.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
